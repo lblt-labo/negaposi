@@ -31,7 +31,10 @@ button.sel{background:#fff;box-shadow:inset 0 0 0 2px #2b2b30}
 .slot{position:relative;width:92px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
 .slot::before{content:"✓";position:absolute;top:4px;left:9px;visibility:hidden;font-size:.8rem}
 .slot.sel::before{visibility:visible}
-.step{font-size:.78rem;color:#7a7870;letter-spacing:.08em;text-align:center;margin:14px 0 0}
+.steps{display:flex;gap:4px;margin:4px 0 0}
+.steps button{flex:1;background:transparent;color:#7a7870;font-weight:700;border-radius:0;padding:4px 2px;font-size:.82rem}
+.steps button.on{background:transparent;color:#2b2b30;box-shadow:inset 0 -3px 0 #2b2b30}
+.stmsg{font-size:.82rem;font-weight:700;text-align:center;margin:14px 0 6px}
 button:disabled{opacity:.35}
 header button{background:transparent;padding:4px 8px}
 nav{display:flex;gap:4px;padding:2px 14px 10px}
@@ -85,38 +88,42 @@ try{window.__dp=null;window.addEventListener('beforeinstallprompt',function(e){e
 </nav>
 <main>
   <section id="v-make">
-    <p class="step">① 版をえらぶ</p>
-    <div class="row" id="slots"></div>
-    <p class="step" id="stMsg"></p>
-    <div class="cv"><canvas id="mk" width="300" height="300"></canvas></div>
-    <p class="note">なぞって動かす／2本指かハンドルで大きさ・回転</p>
-    <div class="row"><button id="addC">● 丸</button><button id="addT">▲ 三角</button><button id="addS">■ 四角</button></div>
-    <div class="row"><button id="delP">ひとつ消す</button><button id="clrP">ぜんぶ消す</button></div>
-    <div class="prev"><div><canvas class="small" id="pvN" width="100" height="100"></canvas>ネガ（形に色）</div><div><canvas class="small" id="pvP" width="100" height="100"></canvas>ポジ（まわりに色）</div></div>
-    <div class="row"><button id="saveS" class="on">③ 版にほぞん</button><button id="goPrint" class="on">④ 刷りへ →</button></div>
-    <div class="row"><button id="expS">画像にする</button><button id="delS">この版を消す</button></div>
+    <div class="steps" id="steps"><button data-s="1">1 版を選ぶ</button><button data-s="2">2 パーツを配置</button><button data-s="3">3 保存</button></div>
+    <p class="stmsg" id="stMsg"></p>
+    <div id="s1"><div class="row" id="slots"></div></div>
+    <div id="s2" class="hide">
+      <div class="cv"><canvas id="mk" width="300" height="300"></canvas></div>
+      <p class="note">1本指で移動／2本指またはハンドルで拡大縮小・回転</p>
+      <div class="row"><button id="addC">● 丸</button><button id="addT">▲ 三角</button><button id="addS">■ 四角</button></div>
+      <div class="row"><button id="delP">1つ削除</button><button id="clrP">すべて削除</button></div>
+      <div class="prev"><div><canvas class="small" id="pvN" width="100" height="100"></canvas>ネガ（形の内側）</div><div><canvas class="small" id="pvP" width="100" height="100"></canvas>ポジ（形の外側）</div></div>
+    </div>
+    <div id="s3" class="hide">
+      <div class="row"><button id="saveS" class="on">版として保存</button><button id="goPrint" class="on">刷りへ進む →</button></div>
+      <div class="row"><button id="expS">画像として書き出す</button><button id="delS">この版を削除</button></div>
+    </div>
   </section>
 
   <section id="v-print" class="hide">
     <div class="cv"><canvas id="pp" width="600" height="600"></canvas><div class="ind"><span id="iN">ネガ ○</span><span id="iP">ポジ ○</span></div></div>
     <p class="note" id="hint"></p>
     <div class="row" id="stampSel"></div>
-    <div class="row"><button id="mN" class="opt">■ ネガ</button><button id="mP" class="opt">□ ポジ</button><button id="tPlace" class="opt">☝ おく</button><button id="tRoll" class="opt">🎨 ころがす</button></div>
+    <div class="row"><button id="mN" class="opt">■ ネガ</button><button id="mP" class="opt">□ ポジ</button><button id="tPlace" class="opt">☝ 配置</button><button id="tRoll" class="opt">🎨 刷る</button></div>
     <div class="row"><label>版の大きさ<input type="range" id="plSz" min="15" max="60" value="40"></label></div>
     <div class="row" id="inkSel"></div>
     <div class="row" id="paperSel"></div>
-    <div class="row"><button id="undo">ひとつもどす</button><button id="clrInk">まっさらに</button><button id="done" class="on">かんせい・ほぞん</button></div>
+    <div class="row"><button id="undo">ひとつ戻す</button><button id="clrInk">全消去</button><button id="done" class="on">完成・保存</button></div>
   </section>
 
   <section id="v-keep" class="hide">
-    <p class="note">ほぞんした作品（12まいまで）</p>
+    <p class="note">保存した作品（12点まで）</p>
     <div class="grid" id="works"></div>
   </section>
 </main>
 
 <div id="toast"></div>
 <div id="modal" class="hide"><div id="mbody"></div></div>
-<div id="lock" class="hide"><h2>パスコード</h2><input type="password" id="lkIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="lkBtn" class="on">ひらく</button><p id="lkMsg" class="note"></p></div>
+<div id="lock" class="hide"><h2>パスコード</h2><input type="password" id="lkIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="lkBtn" class="on">開く</button><p id="lkMsg" class="note"></p></div>
 <div id="inst"><p id="instTx">ホーム画面に追加してアプリとして使う</p><button id="instOk">追加</button><button id="instNo" aria-label="閉じる">✕</button></div>
 
 <script>
@@ -190,13 +197,20 @@ function buildSlots(){
     var b=el('button','','slot');var c=el('canvas','','thumb');c.width=44;c.height=44;c.style.border='none';c.style.background='transparent';
     b.appendChild(c);b.appendChild(el('span','版 '+(i+1)+(stamps[i]?'':'（空）')));
     if(i===M.slot)b.classList.add('sel');
-    b.addEventListener('click',function(){loadSlot(i)});
+    b.addEventListener('click',function(){loadSlot(i);setStep(2)});
     box0.appendChild(b);thumb(c,stamps[i],'n');
   })(i)}
 }
 function handlePos(p){var a=p.rot*Math.PI/180,d=p.size*1.2+8;return [p.x+Math.cos(a)*d,p.y+Math.sin(a)*d]}
 function cl(v,a,b){return Math.max(a,Math.min(b,v))}
 function isSaved(){return !!stamps[M.slot]&&JSON.stringify(stamps[M.slot])===JSON.stringify(M.parts)}
+function setStep(n){
+  M.step=n;
+  [1,2,3].forEach(function(i){var s=$('s'+i);if(s)s.classList.toggle('hide',i!==n)});
+  var bs=$('steps').children;for(var j=0;j<bs.length;j++)bs[j].classList.toggle('on',j===n-1);
+  drawMake();
+}
+(function(){var bs=$('steps').children;for(var j=0;j<bs.length;j++){(function(b){b.addEventListener('click',function(){setStep(+b.getAttribute('data-s'))})})(bs[j])}})();
 function drawMake(){
   var c=$('mk');if(!c)return;var x=c.getContext('2d');
   x.clearRect(0,0,300,300);x.fillStyle='#ffffff';x.fillRect(0,0,300,300);
@@ -211,12 +225,12 @@ function drawMake(){
   }
   thumb($('pvN'),M.parts,'n');thumb($('pvP'),M.parts,'p');
   var n=M.parts.length,saved=isSaved(),ok=n>=3&&n<=5;
-  $('stMsg').textContent=n===0?'② 丸・三角・四角を出してね（0/5）':(n<3?'② あと'+(3-n)+'こ出してね（'+n+'/5）':(saved?'④ 刷りへ進もう（'+n+'/5）':'③ 版 '+(M.slot+1)+' にほぞんしてね（'+n+'/5）'));
+  $('stMsg').textContent=M.step===1?'編集する版を選択してください':(n===0?'丸・三角・四角を追加してください（0/5）':(n<3?'あと'+(3-n)+'個追加してください（'+n+'/5）':(saved?'保存済みです。刷りへ進めます（'+n+'/5）':'「3 保存」で版 '+(M.slot+1)+' として保存できます（'+n+'/5）')));
   $('addC').disabled=$('addT').disabled=$('addS').disabled=n>=5;
   $('delP').disabled=M.sel<0;$('saveS').disabled=!ok||saved;$('goPrint').disabled=!saved;$('delS').disabled=!stamps[M.slot];
 }
 function addPart(t){
-  if(M.parts.length>=5){toast('パーツは5こまでだよ');return}
+  if(M.parts.length>=5){toast('パーツは5個までです');return}
   M.parts.push({t:t,x:150+(Math.random()*60-30),y:150+(Math.random()*60-30),size:50,rot:0});
   M.sel=M.parts.length-1;drawMake();
 }
@@ -224,7 +238,7 @@ $('addC').addEventListener('click',function(){addPart('c')});
 $('addT').addEventListener('click',function(){addPart('t')});
 $('addS').addEventListener('click',function(){addPart('s')});
 $('delP').addEventListener('click',function(){if(M.sel<0)return;M.parts.splice(M.sel,1);M.sel=M.parts.length-1;drawMake()});
-$('clrP').addEventListener('click',function(){M.parts=[];M.sel=-1;drawMake();toast('ぜんぶ消したよ')});
+$('clrP').addEventListener('click',function(){M.parts=[];M.sel=-1;drawMake();toast('すべて削除しました')});
 var ptrs={},pinch=null,mmode=null;
 function mkPt(e){var r=$('mk').getBoundingClientRect();return [(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*300/r.height]}
 function np(){return Object.keys(ptrs).length}
@@ -266,20 +280,20 @@ function endPtr(e){
 $('mk').addEventListener('pointerup',endPtr);$('mk').addEventListener('pointercancel',endPtr);
 $('saveS').addEventListener('click',function(){
   var n=M.parts.length;
-  if(n<3||n>5){toast('パーツを3〜5こにしてね（いま'+n+'こ）');return}
+  if(n<3||n>5){toast('パーツは3〜5個にしてください（現在'+n+'個）');return}
   stamps[M.slot]=copyParts(M.parts);
-  if(S.set('ngpg_stamps',stamps))toast('版 '+(M.slot+1)+'にほぞんしたよ');
-  else toast('ほぞんできませんでした。この端末の保存容量をたしかめてね');
+  if(S.set('ngpg_stamps',stamps))toast('版 '+(M.slot+1)+' として保存しました');
+  else toast('保存できませんでした。端末の保存容量をご確認ください');
   buildSlots();drawMake();
 });
-$('goPrint').addEventListener('click',function(){if(!stamps[M.slot]){toast('先に版をほぞんしてね');return}P.stamp=M.slot;showView('print')});
+$('goPrint').addEventListener('click',function(){if(!stamps[M.slot]){toast('先に版を保存してください');return}P.stamp=M.slot;showView('print')});
 $('delS').addEventListener('click',function(){
-  if(!stamps[M.slot]){toast('この版はまだ空だよ');return}
-  stamps[M.slot]=null;S.set('ngpg_stamps',stamps);M.parts=[];M.sel=-1;buildSlots();drawMake();toast('版を消したよ');
+  if(!stamps[M.slot]){toast('この版はまだ空です');return}
+  stamps[M.slot]=null;S.set('ngpg_stamps',stamps);M.parts=[];M.sel=-1;buildSlots();drawMake();toast('版を削除しました');
 });
 $('expS').addEventListener('click',function(){
   try{
-    if(M.parts.length<1){toast('まず版をつくってね');return}
+    if(M.parts.length<1){toast('先に版を作成してください');return}
     var c=document.createElement('canvas');c.width=800;c.height=400;var x=c.getContext('2d');
     x.fillStyle='#efe8d8';x.fillRect(0,0,800,400);
     var a=document.createElement('canvas');a.width=a.height=400;thumb(a,M.parts,'n');x.drawImage(a,0,0);
@@ -322,7 +336,7 @@ function refreshPrint(){
   if(P.stamp>=0&&!stamps[P.stamp])P.stamp=-1;
   $('mN').classList.toggle('sel',P.mode==='n');$('mP').classList.toggle('sel',P.mode==='p');
   $('tPlace').classList.toggle('sel',P.tool==='place');$('tRoll').classList.toggle('sel',P.tool==='roll');
-  $('hint').textContent=!any?'先に「版づくり」で版をつくってね':(P.stamp<0?'版をえらんでね':(P.tool==='place'?'ゆびで版をうごかして、「ころがす」をおしてね':'ゆびでなぞって、コロコロ刷ろう'));
+  $('hint').textContent=!any?'先に「版づくり」で版を作成してください':(P.stamp<0?'版を選択してください':(P.tool==='place'?'指で版を動かして位置を決め、「刷る」に切り替えます':'指でなぞってインクを乗せます'));
   updInd();rebuildMask();render();
 }
 function updInd(){$('iN').textContent='ネガ '+(P.used.n?'✓':'○');$('iP').textContent='ポジ '+(P.used.p?'✓':'○')}
@@ -360,7 +374,7 @@ function render(forExport,target){
 function ppPt(e){var r=$('pp').getBoundingClientRect();return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]}
 $('pp').addEventListener('pointerdown',function(e){
   try{
-    if(P.stamp<0||!stamps[P.stamp]){toast('版をえらんでね');return}
+    if(P.stamp<0||!stamps[P.stamp]){toast('版を選択してください');return}
     var q=ppPt(e);try{this.setPointerCapture(e.pointerId)}catch(er){}
     if(P.tool==='place'){P.px=q[0];P.py=q[1];rebuildMask();render();P.dragging=true;return}
     stroking=true;last=q;sLen=0;var s=str.getContext('2d');s.clearRect(0,0,600,600);
@@ -392,11 +406,11 @@ function pushUndo(){
   if(undo.length>6){var o=undo.shift();o.c.width=1}
 }
 $('undo').addEventListener('click',function(){
-  var o=undo.pop();if(!o){toast('もどせるものがないよ');return}
+  var o=undo.pop();if(!o){toast('戻せる操作がありません');return}
   var x=ink.getContext('2d');x.clearRect(0,0,600,600);x.drawImage(o.c,0,0);o.c.width=1;P.used=o.u;updInd();render();
 });
 $('clrInk').addEventListener('click',function(){
-  pushUndo();ink.getContext('2d').clearRect(0,0,600,600);P.used={n:false,p:false};updInd();render();toast('まっさらにしたよ（「もどす」で戻せるよ）');
+  pushUndo();ink.getContext('2d').clearRect(0,0,600,600);P.used={n:false,p:false};updInd();render();toast('全消去しました（「ひとつ戻す」で元に戻せます）');
 });
 $('mN').addEventListener('click',function(){P.mode='n';refreshPrint()});
 $('mP').addEventListener('click',function(){P.mode='p';refreshPrint()});
@@ -407,23 +421,23 @@ $('plSz').addEventListener('input',function(){P.size=(+this.value)/100;rebuildMa
 function saveWork(){
   try{
     var works=S.get('ngpg_works',[]);if(!Array.isArray(works))works=[];
-    if(works.length>=12){toast('ギャラリーがいっぱい（12まい）。ひとつ消してね');return}
+    if(works.length>=12){toast('ギャラリーがいっぱいです（12点まで）。不要な作品を削除してください');return}
     var big=mk();render(true,big);var sm=document.createElement('canvas');sm.width=sm.height=480;sm.getContext('2d').drawImage(big,0,0,480,480);
     var url=sm.toDataURL('image/jpeg',.85);big.width=1;sm.width=1;
     works.unshift({id:Date.now(),img:url});
-    if(S.set('ngpg_works',works)){toast('作品をほぞんしたよ。「ギャラリー」で見られるよ')}
-    else{works.shift();toast('ほぞんできませんでした。古い作品を消してみてね')}
+    if(S.set('ngpg_works',works)){toast('作品を保存しました。「ギャラリー」で確認できます')}
+    else{works.shift();toast('保存できませんでした。古い作品を削除してお試しください')}
     render();
-  }catch(e){toast('ほぞんできませんでした')}
+  }catch(e){toast('保存できませんでした')}
 }
 $('done').addEventListener('click',function(){
   var u=P.used;
-  if(!u.n&&!u.p){toast('まだ刷っていないよ。版をえらんで、ころがしてみてね');return}
+  if(!u.n&&!u.p){toast('まだ刷っていません。版を選んで刷ってみてください');return}
   if(u.n&&u.p){saveWork();return}
-  var w=el('div');w.appendChild(el('h2','ひとことだけ'));
-  w.appendChild(el('p','ネガとポジ、両方使ってみると面白さが広がるよ'));
+  var w=el('div');w.appendChild(el('h2','ご確認'));
+  w.appendChild(el('p','ネガとポジ、両方を使うと重なりや対比の面白さが広がります'));
   var r=el('div','','row');
-  var b1=el('button','もう片方を刷りに行く','on');b1.addEventListener('click',function(){closeModal();P.mode=u.n?'p':'n';P.tool='place';refreshPrint()});
+  var b1=el('button','もう片方を刷る','on');b1.addEventListener('click',function(){closeModal();P.mode=u.n?'p':'n';P.tool='place';refreshPrint()});
   var b2=el('button','このまま保存する');b2.addEventListener('click',function(){closeModal();saveWork()});
   r.appendChild(b1);r.appendChild(b2);w.appendChild(r);openModal(w);
 });
@@ -431,7 +445,7 @@ $('done').addEventListener('click',function(){
 /* ---------- ギャラリー ---------- */
 function renderKeep(){
   var g=$('works');g.innerHTML='';var works=S.get('ngpg_works',[]);
-  if(!Array.isArray(works)||!works.length){g.appendChild(el('p','まだ作品がないよ。刷ってほぞんしてみよう','note'));return}
+  if(!Array.isArray(works)||!works.length){g.appendChild(el('p','まだ作品がありません。刷って保存すると、ここに並びます','note'));return}
   works.forEach(function(w){
     var b=el('button','');var im=document.createElement('img');im.src=w.img;im.alt='作品';b.appendChild(im);
     b.addEventListener('click',function(){showWork(w)});g.appendChild(b);
@@ -439,13 +453,13 @@ function renderKeep(){
 }
 function showWork(w){
   var d=el('div');var im=document.createElement('img');im.src=w.img;im.alt='作品';d.appendChild(im);
-  d.appendChild(el('p','うまく書き出せないときは、画像を長押ししてね','note'));
+  d.appendChild(el('p','書き出せない場合は、画像を長押ししてください','note'));
   var r=el('div','','row');
-  var a=el('button','画像で書き出す','on');a.addEventListener('click',function(){dl(w.img,'negapoji-'+w.id+'.jpg')});
-  var x=el('button','消す');x.addEventListener('click',function(){
-    var ws=S.get('ngpg_works',[]).filter(function(v){return v.id!==w.id});S.set('ngpg_works',ws);closeModal();renderKeep();toast('消したよ');
+  var a=el('button','画像を書き出す','on');a.addEventListener('click',function(){dl(w.img,'negapoji-'+w.id+'.jpg')});
+  var x=el('button','削除');x.addEventListener('click',function(){
+    var ws=S.get('ngpg_works',[]).filter(function(v){return v.id!==w.id});S.set('ngpg_works',ws);closeModal();renderKeep();toast('削除しました');
   });
-  var c=el('button','とじる');c.addEventListener('click',closeModal);
+  var c=el('button','閉じる');c.addEventListener('click',closeModal);
   r.appendChild(a);r.appendChild(x);r.appendChild(c);d.appendChild(r);openModal(d);
 }
 
@@ -453,9 +467,9 @@ function showWork(w){
 $('bHelp').addEventListener('click',function(){
   var d=el('div');d.appendChild(el('h2','使い方'));
   var ol=el('ol');
-  ['「版づくり」で版をえらび、丸・三角・四角を3〜5こ出して、なぞって形をつくり、ほぞん（3つまで）','形は1本指で動かし、2本指やハンドルで大きさ・回転','「刷り」で版とネガ/ポジをえらぶ','「おく」でゆびで版をうごかす','「ころがす」でゆびでなぞって刷る（5色・紙の色もえらべるよ）','ネガとポジ、両方使うと楽しいよ','「かんせい・ほぞん」→「ギャラリー」で見たり書き出したりできるよ'].forEach(function(t){ol.appendChild(el('li',t))});
-  d.appendChild(ol);d.appendChild(el('p','ネガ＝版の形に色がつく／ポジ＝版のまわりに色がつく（形は抜ける）'));
-  var b=el('button','とじる','on');b.addEventListener('click',closeModal);d.appendChild(b);openModal(d);
+  ['「版づくり」で版を選び、丸・三角・四角を3〜5個配置して形をつくり、保存（版は3つまで）','形は1本指で移動、2本指またはハンドルで拡大縮小・回転','「刷り」で版とネガ／ポジを選び、「配置」で位置を決め、「刷る」でなぞってインクを乗せる','インクは5色、画用紙の色も選べます','完成したら「完成・保存」。「ギャラリー」で確認・書き出しができます'].forEach(function(t){ol.appendChild(el('li',t))});
+  d.appendChild(ol);d.appendChild(el('p','ネガ＝版の形の内側に色がつく／ポジ＝形の外側に色がつく（形は抜ける）'));
+  var b=el('button','閉じる','on');b.addEventListener('click',closeModal);d.appendChild(b);openModal(d);
 });
 
 /* ---------- 設定・パスコード ---------- */
@@ -463,23 +477,23 @@ function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i)
 $('bSet').addEventListener('click',function(){
   var on=!!S.get('ngpg_pass',''),d=el('div');d.appendChild(el('h2','設定：パスコードロック'));
   d.appendChild(el('p','いまは '+(on?'オン':'オフ（初期設定）')));
-  var inp=document.createElement('input');inp.type='password';inp.inputMode='numeric';inp.maxLength=4;inp.placeholder='4けた';inp.autocomplete='off';
+  var inp=document.createElement('input');inp.type='password';inp.inputMode='numeric';inp.maxLength=4;inp.placeholder='4桁';inp.autocomplete='off';
   var r1=el('div','','row');r1.appendChild(inp);d.appendChild(r1);
   var r=el('div','','row');
-  var b1=el(on?'button':'button',on?'この数字に変更':'オンにする','on');
+  var b1=el(on?'button':'button',on?'この番号に変更':'オンにする','on');
   b1.addEventListener('click',function(){
-    if(!/^\d{4}$/.test(inp.value)){toast('4けたの数字をいれてね');return}
-    S.set('ngpg_pass',hs(inp.value));closeModal();toast(on?'パスコードを変えたよ':'パスコードをオンにしたよ');
+    if(!/^\d{4}$/.test(inp.value)){toast('4桁の数字を入力してください');return}
+    S.set('ngpg_pass',hs(inp.value));closeModal();toast(on?'パスコードを変更しました':'パスコードをオンにしました');
   });
   r.appendChild(b1);
-  if(on){var b2=el('button','解除する');b2.addEventListener('click',function(){S.set('ngpg_pass','');closeModal();toast('パスコードを解除したよ')});r.appendChild(b2)}
-  var b3=el('button','とじる');b3.addEventListener('click',closeModal);r.appendChild(b3);d.appendChild(r);
-  d.appendChild(el('p','忘れるとアプリがひらけなくなります。おぼえやすい数字にしてね','note'));openModal(d);
+  if(on){var b2=el('button','解除する');b2.addEventListener('click',function(){S.set('ngpg_pass','');closeModal();toast('パスコードを解除しました')});r.appendChild(b2)}
+  var b3=el('button','閉じる');b3.addEventListener('click',closeModal);r.appendChild(b3);d.appendChild(r);
+  d.appendChild(el('p','パスコードを忘れるとアプリを開けなくなります。覚えやすい数字をご利用ください','note'));openModal(d);
 });
 function tryUnlock(){
   var v=$('lkIn').value;
   if(hs(v)===S.get('ngpg_pass','')){$('lock').classList.add('hide');$('lkIn').value='';$('lkMsg').textContent=''}
-  else{$('lkMsg').textContent='数字がちがうみたい';$('lkIn').value=''}
+  else{$('lkMsg').textContent='番号が違います';$('lkIn').value=''}
 }
 $('lkBtn').addEventListener('click',tryUnlock);
 $('lkIn').addEventListener('keydown',function(e){if(e.key==='Enter')tryUnlock()});
@@ -498,12 +512,12 @@ if(S.get('ngpg_pass',''))$('lock').classList.remove('hide');
     });
     var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
     if(window.__dp){window.__showInstall()}
-    else if(ios&&!standalone){$('instTx').textContent='共有ボタンから「ホーム画面に追加」でアプリとして使えるよ';$('instOk').classList.add('hide');show()}
+    else if(ios&&!standalone){$('instTx').textContent='共有ボタンから「ホーム画面に追加」でアプリとして使えます';$('instOk').classList.add('hide');show()}
   }catch(e){}
 })();
 
 /* ---------- 起動 ---------- */
-try{loadSlot(0);}catch(e){}
+try{loadSlot(0);setStep(1);}catch(e){}
 try{rebuildMask();render()}catch(e){}
 try{
   if('serviceWorker' in navigator){window.addEventListener('load',function(){try{navigator.serviceWorker.register('./sw.js').catch(function(){})}catch(e){}})}
