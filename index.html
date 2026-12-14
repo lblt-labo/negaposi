@@ -197,7 +197,7 @@ function buildSlots(){
   var box0=$('slots');box0.innerHTML='';
   for(var i=0;i<3;i++){(function(i){
     var b=el('button','','slot');var c=el('canvas','','thumb');c.width=44;c.height=44;c.style.border='none';c.style.background='transparent';
-    b.appendChild(c);b.appendChild(el('span','版 '+(i+1)+(stamps[i]?'':'（空）')));
+    b.appendChild(c);b.appendChild(el('span','版 '+(i+1)));
     if(i===M.slot)b.classList.add('sel');
     b.addEventListener('click',function(){loadSlot(i);setStep(2)});
     box0.appendChild(b);thumb(c,stamps[i],'n');
