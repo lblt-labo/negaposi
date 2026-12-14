@@ -37,8 +37,9 @@ button.sel{background:#fff;box-shadow:inset 0 0 0 2px #2b2b30}
 .stmsg{font-size:.82rem;font-weight:700;text-align:center;margin:14px 0 6px}
 button:disabled{opacity:.35}
 header button{background:transparent;padding:4px 8px}
-nav{display:flex;gap:4px;padding:2px 14px 10px}
-nav button{flex:1;background:transparent;color:#7a7870}
+nav{display:flex;gap:2px;padding:2px 14px 10px}
+nav button{flex:1;background:transparent;color:#7a7870;font-weight:600}
+nav .ar{flex:0 0 auto;align-self:center;color:#a8a59c;font-size:1.2rem;line-height:1}
 nav button.on{background:#E9E5DD;color:#2b2b30;font-weight:600}
 main{max-width:480px;margin:0 auto;padding:0 18px 20px}
 .hide{display:none!important}
@@ -81,10 +82,10 @@ try{window.__dp=null;window.addEventListener('beforeinstallprompt',function(e){e
   <button id="bHelp" aria-label="使い方・ヘルプ">？ ヘルプ</button>
   <button id="bSet" aria-label="設定">⚙ 設定</button>
 </header>
-<nav>
-  <button data-v="make" class="on">✂ 版づくり</button>
-  <button data-v="print">🖌 刷り</button>
-  <button data-v="keep">▣ ギャラリー</button>
+<nav aria-label="作成の流れ">
+  <button data-v="make" class="on">版づくり</button><span class="ar" aria-hidden="true">›</span>
+  <button data-v="print">刷り</button><span class="ar" aria-hidden="true">›</span>
+  <button data-v="keep">ギャラリー</button>
 </nav>
 <main>
   <section id="v-make">
@@ -99,9 +100,10 @@ try{window.__dp=null;window.addEventListener('beforeinstallprompt',function(e){e
       <div class="prev"><div><canvas class="small" id="pvN" width="100" height="100"></canvas>ネガ（形の内側）</div><div><canvas class="small" id="pvP" width="100" height="100"></canvas>ポジ（形の外側）</div></div>
     </div>
     <div id="s3" class="hide">
-      <div class="row"><button id="saveS" class="on">版として保存</button><button id="goPrint" class="on">刷りへ進む →</button></div>
+      <div class="row"><button id="saveS" class="on">版として保存</button></div>
       <div class="row"><button id="expS">画像として書き出す</button><button id="delS">この版を削除</button></div>
     </div>
+    <div class="row hide" id="goRow"><button id="goPrint" class="on">刷りへ進む →</button></div>
   </section>
 
   <section id="v-print" class="hide">
@@ -227,7 +229,7 @@ function drawMake(){
   var n=M.parts.length,saved=isSaved(),ok=n>=3&&n<=5;
   $('stMsg').textContent=M.step===1?'編集する版を選択してください':(n===0?'丸・三角・四角を追加してください（0/5）':(n<3?'あと'+(3-n)+'個追加してください（'+n+'/5）':(saved?'保存済みです。刷りへ進めます（'+n+'/5）':'「3 保存」で版 '+(M.slot+1)+' として保存できます（'+n+'/5）')));
   $('addC').disabled=$('addT').disabled=$('addS').disabled=n>=5;
-  $('delP').disabled=M.sel<0;$('saveS').disabled=!ok||saved;$('goPrint').disabled=!saved;$('delS').disabled=!stamps[M.slot];
+  $('delP').disabled=M.sel<0;$('saveS').disabled=!ok||saved;$('goRow').classList.toggle('hide',!stamps.some(function(s){return !!s}));$('delS').disabled=!stamps[M.slot];
 }
 function addPart(t){
   if(M.parts.length>=5){toast('パーツは5個までです');return}
@@ -286,7 +288,7 @@ $('saveS').addEventListener('click',function(){
   else toast('保存できませんでした。端末の保存容量をご確認ください');
   buildSlots();drawMake();
 });
-$('goPrint').addEventListener('click',function(){if(!stamps[M.slot]){toast('先に版を保存してください');return}P.stamp=M.slot;showView('print')});
+$('goPrint').addEventListener('click',function(){var i=stamps[M.slot]?M.slot:stamps.findIndex(function(s){return !!s});if(i<0){toast('先に版を保存してください');return}P.stamp=i;showView('print')});
 $('delS').addEventListener('click',function(){
   if(!stamps[M.slot]){toast('この版はまだ空です');return}
   stamps[M.slot]=null;S.set('ngpg_stamps',stamps);M.parts=[];M.sel=-1;buildSlots();drawMake();toast('版を削除しました');
