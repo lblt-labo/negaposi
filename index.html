@@ -94,7 +94,8 @@ try{window.__dp=null;window.addEventListener('beforeinstallprompt',function(e){e
     <div id="s1"><div class="row" id="slots"></div></div>
     <div id="s2" class="hide">
       <div class="cv"><canvas id="mk" width="300" height="300"></canvas></div>
-      <p class="note">1本指で移動／2本指またはハンドルで拡大縮小・回転</p>
+      <p class="note">1本指で移動／2本指で拡大縮小・回転／● で幅と回転、■ で高さを調整</p>
+      <p class="note">パーツはつなげて1つのかたまりにするときれいに刷れます</p>
       <div class="row"><button id="addC">● 丸</button><button id="addT">▲ 三角</button><button id="addS">■ 四角</button></div>
       <div class="row"><button id="delP">1つ削除</button><button id="clrP">すべて削除</button></div>
       <div class="prev"><div><canvas class="small" id="pvN" width="100" height="100"></canvas>ネガ（形の内側）</div><div><canvas class="small" id="pvP" width="100" height="100"></canvas>ポジ（形の外側）</div></div>
@@ -144,19 +145,22 @@ function dl(url,name){try{var a=document.createElement('a');a.href=url;a.downloa
 
 /* ---------- 図形 ---------- */
 function rot(x,y,a){var c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c]}
-function polyPts(p,r){return p.t==='t'?[[0,-r],[r*.95,r*.8],[-r*.95,r*.8]]:[[-r*.85,-r*.85],[r*.85,-r*.85],[r*.85,r*.85],[-r*.85,r*.85]]}
+function dims(p,k){var r=p.size*k;return [r*(p.asp||1),r]}
+function polyPts(p,rx,ry){return p.t==='t'?[[0,-ry],[rx*.95,ry*.8],[-rx*.95,ry*.8]]:[[-rx*.85,-ry*.85],[rx*.85,-ry*.85],[rx*.85,ry*.85],[-rx*.85,ry*.85]]}
 function addShape(ctx,p,k,ox,oy,cx,cy){
-  var X=ox+(p.x-cx)*k,Y=oy+(p.y-cy)*k,r=p.size*k,a=p.rot*Math.PI/180;
+  var X=ox+(p.x-cx)*k,Y=oy+(p.y-cy)*k,d=dims(p,k),rx=d[0],ry=d[1],a=p.rot*Math.PI/180;
   ctx.beginPath();
-  if(p.t==='c'){ctx.arc(X,Y,r,0,Math.PI*2);return}
-  polyPts(p,r).forEach(function(q,i){var z=rot(q[0],q[1],a);if(i)ctx.lineTo(X+z[0],Y+z[1]);else ctx.moveTo(X+z[0],Y+z[1])});
+  if(p.t==='c'){ctx.ellipse(X,Y,rx,ry,a,0,Math.PI*2);return}
+  polyPts(p,rx,ry).forEach(function(q,i){var z=rot(q[0],q[1],a);if(i)ctx.lineTo(X+z[0],Y+z[1]);else ctx.moveTo(X+z[0],Y+z[1])});
   ctx.closePath();
 }
 function box(ps){
   var a=1e9,b=1e9,c=-1e9,d=-1e9;
   ps.forEach(function(p){
-    var r=p.size,t=p.rot*Math.PI/180,q=p.t==='c'?[[-r,-r],[r,r]]:polyPts(p,r);
-    q.forEach(function(v){var z=p.t==='c'?v:rot(v[0],v[1],t),x=p.x+z[0],y=p.y+z[1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y});
+    var dm=dims(p,1),rx=dm[0],ry=dm[1],t=p.rot*Math.PI/180,q;
+    if(p.t==='c'){var hx=Math.hypot(rx*Math.cos(t),ry*Math.sin(t)),hy=Math.hypot(rx*Math.sin(t),ry*Math.cos(t));q=[[-hx,-hy],[hx,hy]];t=0}
+    else q=polyPts(p,rx,ry);
+    q.forEach(function(v){var z=rot(v[0],v[1],t),x=p.x+z[0],y=p.y+z[1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y});
   });
   return {cx:(a+c)/2,cy:(b+d)/2,ext:Math.max(c-a,d-b,10)};
 }
@@ -203,7 +207,9 @@ function buildSlots(){
     box0.appendChild(b);thumb(c,stamps[i],'n');
   })(i)}
 }
-function handlePos(p){var a=p.rot*Math.PI/180,d=p.size*1.2+8;return [p.x+Math.cos(a)*d,p.y+Math.sin(a)*d]}
+function handleA(p){var a=p.rot*Math.PI/180,d=p.size*(p.asp||1)*1.2+8;return [p.x+Math.cos(a)*d,p.y+Math.sin(a)*d]}
+function handleB(p){var a=p.rot*Math.PI/180+Math.PI/2,d=p.size*1.2+8;return [p.x+Math.cos(a)*d,p.y+Math.sin(a)*d]}
+function hitPart(t,q){var z=rot(q[0]-t.x,q[1]-t.y,-t.rot*Math.PI/180),rx=t.size*(t.asp||1)+8,ry=t.size+8;if(t.t==='c')return (z[0]/rx)*(z[0]/rx)+(z[1]/ry)*(z[1]/ry)<=1;return Math.abs(z[0])<=rx*.95&&Math.abs(z[1])<=ry*.95}
 function cl(v,a,b){return Math.max(a,Math.min(b,v))}
 function isSaved(){return !!stamps[M.slot]&&JSON.stringify(stamps[M.slot])===JSON.stringify(M.parts)}
 function setStep(n){
@@ -221,9 +227,10 @@ function drawMake(){
   var p=M.parts[M.sel];
   if(p){
     addShape(x,p,1,0,0,0,0);x.lineWidth=3;x.setLineDash([6,4]);x.strokeStyle='#E69F00';x.stroke();x.setLineDash([]);
-    var h=handlePos(p);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(h[0],h[1]);x.lineWidth=1.5;x.strokeStyle='#E69F00';x.stroke();
-    x.beginPath();x.arc(h[0],h[1],11,0,Math.PI*2);x.fillStyle='#E69F00';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
-    x.beginPath();x.arc(h[0],h[1],4,0,Math.PI*2);x.fillStyle='#fff';x.fill();
+    var ha=handleA(p),hb=handleB(p);
+    [ha,hb].forEach(function(h2){x.beginPath();x.moveTo(p.x,p.y);x.lineTo(h2[0],h2[1]);x.lineWidth=1.5;x.strokeStyle='#E69F00';x.stroke()});
+    x.beginPath();x.arc(ha[0],ha[1],11,0,Math.PI*2);x.fillStyle='#E69F00';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#E69F00';x.fillRect(hb[0]-10,hb[1]-10,20,20);x.strokeRect(hb[0]-10,hb[1]-10,20,20);
   }
   thumb($('pvN'),M.parts,'n');thumb($('pvP'),M.parts,'p');
   var n=M.parts.length,saved=isSaved(),ok=n>=3&&n<=5;
@@ -253,8 +260,8 @@ $('mk').addEventListener('pointerdown',function(e){
     }
     if(np()>1)return;
     var p=M.parts[M.sel],hit=-1;
-    if(p){var hp=handlePos(p);if(Math.hypot(q[0]-hp[0],q[1]-hp[1])<=24){mmode='handle';drawMake();return}}
-    for(var i=M.parts.length-1;i>=0;i--){var t=M.parts[i];if(Math.hypot(q[0]-t.x,q[1]-t.y)<=t.size*.9){hit=i;break}}
+    if(p){var ha=handleA(p),hb=handleB(p);if(Math.hypot(q[0]-ha[0],q[1]-ha[1])<=24){mmode='hA';drawMake();return}if(Math.hypot(q[0]-hb[0],q[1]-hb[1])<=24){mmode='hB';drawMake();return}}
+    for(var i=M.parts.length-1;i>=0;i--){var t=M.parts[i];if(hitPart(t,q)){hit=i;break}}
     M.sel=hit;
     if(hit>=0){mmode='move';M.off=[q[0]-M.parts[hit].x,q[1]-M.parts[hit].y]}else mmode=null;
     drawMake();
@@ -268,8 +275,11 @@ $('mk').addEventListener('pointermove',function(e){
       var k=Object.keys(ptrs),a=ptrs[k[0]],b=ptrs[k[1]],d=Math.hypot(b[0]-a[0],b[1]-a[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]);
       p.size=cl(pinch.s*d/pinch.d,15,110);p.rot=(((pinch.r+(an-pinch.a)*180/Math.PI)%360)+360)%360;drawMake();return;
     }
-    if(mmode==='handle'){
-      var dx=q[0]-p.x,dy=q[1]-p.y;p.size=cl((Math.hypot(dx,dy)-8)/1.2,15,110);p.rot=((Math.atan2(dy,dx)*180/Math.PI)+360)%360;drawMake();return;
+    if(mmode==='hA'){
+      var dx=q[0]-p.x,dy=q[1]-p.y,rx=cl((Math.hypot(dx,dy)-8)/1.2,12,150);p.asp=cl(rx/p.size,.35,3);p.rot=((Math.atan2(dy,dx)*180/Math.PI)+360)%360;drawMake();return;
+    }
+    if(mmode==='hB'){
+      var t2=p.rot*Math.PI/180+Math.PI/2,pr=(q[0]-p.x)*Math.cos(t2)+(q[1]-p.y)*Math.sin(t2),rx0=p.size*(p.asp||1),ns=cl((pr-8)/1.2,15,110);p.size=ns;p.asp=cl(rx0/ns,.35,3);drawMake();return;
     }
     if(mmode==='move'){p.x=cl(q[0]-M.off[0],0,300);p.y=cl(q[1]-M.off[1],0,300);drawMake()}
   }catch(er){}
@@ -469,7 +479,7 @@ function showWork(w){
 $('bHelp').addEventListener('click',function(){
   var d=el('div');d.appendChild(el('h2','使い方'));
   var ol=el('ol');
-  ['「版づくり」で版を選び、丸・三角・四角を3〜5個配置して形をつくり、保存（版は3つまで）','形は1本指で移動、2本指またはハンドルで拡大縮小・回転','「刷り」で版とネガ／ポジを選び、「配置」で位置を決め、「刷る」でなぞってインクを乗せる','インクは5色、画用紙の色も選べます','完成したら「完成・保存」。「ギャラリー」で確認・書き出しができます'].forEach(function(t){ol.appendChild(el('li',t))});
+  ['「版づくり」で版を選び、丸・三角・四角を3〜5個配置して形をつくり、保存（版は3つまで）','形は1本指で移動、2本指で拡大縮小・回転。ハンドルで幅・高さを変え、楕円や長方形もつくれます','パーツはつなげて1つのかたまりにすると、きれいに刷れます','「刷り」で版とネガ／ポジを選び、「配置」で位置を決め、「刷る」でなぞってインクを乗せる','インクは5色、画用紙の色も選べます','完成したら「完成・保存」。「ギャラリー」で確認・書き出しができます'].forEach(function(t){ol.appendChild(el('li',t))});
   d.appendChild(ol);d.appendChild(el('p','ネガ＝版の形の内側に色がつく／ポジ＝形の外側に色がつく（形は抜ける）'));
   var b=el('button','閉じる','on');b.addEventListener('click',closeModal);d.appendChild(b);openModal(d);
 });
