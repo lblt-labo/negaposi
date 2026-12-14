@@ -1,0 +1,16 @@
+{
+  "name": "ネガちゃんポジちゃん",
+  "short_name": "ネガポジ",
+  "description": "3〜5個の図形からつくるネガとポジの版を、5色のインクと指ローラーで刷り重ねる版画アプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F3EC",
+  "theme_color": "#2E4A7D",
+  "lang": "ja",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

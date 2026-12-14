@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ネガちゃんポジちゃん</title>
+<meta name="theme-color" content="#2E4A7D">
+<meta name="description" content="3〜5個の図形からつくるネガとポジの版を、5色のインクと指ローラーで刷り重ねる版画PWAアプリ。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ネガちゃんポジちゃん">
+<meta property="og:description" content="3〜5個の図形からつくるネガとポジの版を、5色のインクと指ローラーで刷り重ねる版画PWAアプリ。">
+<meta property="og:image" content="./ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ネガちゃんポジちゃん">
+<meta name="twitter:description" content="3〜5個の図形からつくるネガとポジの版を、5色のインクと指ローラーで刷り重ねる版画PWAアプリ。">
+<meta name="twitter:image" content="./ogp.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#F6F3EC;color:#2b2b30;font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:#F6F3EC;display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #ddd5c4}
+h1{font-size:1rem;margin:0;flex:1}
+button{font:inherit;font-size:.9rem;min-height:44px;min-width:44px;border:2px solid #2E4A7D;background:#fff;color:#2E4A7D;border-radius:12px;padding:4px 10px;cursor:pointer;transition:transform .08s,background .15s}
+button:active{transform:scale(.93)}
+button.on{background:#2E4A7D;color:#fff}
+button.sel{box-shadow:0 0 0 3px #E69F00}
+button.sel::before{content:"✓ "}
+button:disabled{opacity:.35}
+nav{display:flex;gap:6px;padding:8px 10px}
+nav button{flex:1}
+main{max-width:480px;margin:0 auto;padding:0 12px 12px}
+.hide{display:none!important}
+.note{text-align:center;font-size:.85rem;color:#5a5a60;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0}
+.row label{display:flex;align-items:center;gap:8px;font-size:.85rem;width:100%}
+.row input[type=range]{flex:1;height:44px}
+.cv{position:relative;width:100%;max-width:360px;margin:0 auto}
+canvas{display:block;width:100%;height:auto;touch-action:none;border-radius:10px;border:2px solid #cfc6b2;background:#fffdf8}
+.small{width:88px;height:88px;background:#efe8d8;border-radius:8px;border:1px solid #cfc6b2;touch-action:auto}
+.prev{display:flex;gap:16px;justify-content:center;font-size:.8rem;text-align:center}
+.chip{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #333;vertical-align:-2px;margin-right:4px}
+.thumb{width:44px;height:44px;display:block;margin:0 auto}
+.ind{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.ind span{background:rgba(255,255,255,.9);border:1px solid #444;border-radius:8px;padding:0 8px;font-size:.72rem;color:#222}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid button{padding:4px;min-height:140px}
+.grid img{width:100%;border-radius:8px;display:block}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#2b2b30;color:#fff;padding:10px 16px;border-radius:20px;font-size:.85rem;opacity:0;transition:.25s;z-index:30;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#modal,#lock{position:fixed;inset:0;background:rgba(30,30,40,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+#lock{z-index:40;background:#F6F3EC;flex-direction:column;gap:12px}
+#mbody{background:#fffdf8;border-radius:16px;padding:16px;max-width:400px;width:100%;max-height:88vh;overflow:auto}
+#mbody h2{font-size:1rem;margin:0 0 8px}
+#mbody p,#mbody li{font-size:.88rem}
+#mbody img{width:100%;border-radius:8px}
+input[type=password],input[type=text]{font:inherit;font-size:1.2rem;min-height:44px;width:160px;text-align:center;border:2px solid #2E4A7D;border-radius:10px;letter-spacing:.3em}
+#inst{position:fixed;left:10px;right:10px;bottom:10px;background:#2E4A7D;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:.85rem;z-index:25;transform:translateY(130%);transition:transform .5s ease}
+#inst.show{transform:translateY(0)}
+#inst p{margin:0;flex:1}
+#inst button{border-color:#fff;background:transparent;color:#fff;padding:4px 8px}
+</style>
+<script>
+try{window.__dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dp=e;if(window.__showInstall)window.__showInstall()})}catch(e){}
+</script>
+</head>
+<body>
+<header>
+  <h1>ネガちゃんポジちゃん</h1>
+  <button id="bHelp" aria-label="使い方・ヘルプ">？ ヘルプ</button>
+  <button id="bSet" aria-label="設定">⚙ 設定</button>
+</header>
+<nav>
+  <button data-v="make" class="on">✂ ハンづくり</button>
+  <button data-v="print">🖌 刷り</button>
+  <button data-v="keep">▣ みかえし</button>
+</nav>
+<main>
+  <section id="v-make">
+    <p class="note">何の形でもいいし、何の形にならなくてもいい</p>
+    <div class="row" id="slots"></div>
+    <div class="cv"><canvas id="mk" width="300" height="300"></canvas></div>
+    <p class="note" id="cnt"></p>
+    <div class="row"><button id="addC">● 丸</button><button id="addT">▲ 三角</button><button id="addS">■ 四角</button></div>
+    <div class="row"><label>大きさ<input type="range" id="szR" min="15" max="110" value="50"></label><label>まわす<input type="range" id="rtR" min="0" max="359" value="0"></label></div>
+    <div class="row"><button id="delP">ひとつ消す</button><button id="clrP">ぜんぶ消す</button></div>
+    <div class="prev"><div><canvas class="small" id="pvN" width="100" height="100"></canvas>ネガ（形に色）</div><div><canvas class="small" id="pvP" width="100" height="100"></canvas>ポジ（まわりに色）</div></div>
+    <div class="row"><button id="saveS" class="on">ハンをほぞん</button><button id="expS">画像にする</button><button id="delS">このハンを消す</button></div>
+  </section>
+
+  <section id="v-print" class="hide">
+    <div class="cv"><canvas id="pp" width="600" height="600"></canvas><div class="ind"><span id="iN">ネガ ○</span><span id="iP">ポジ ○</span></div></div>
+    <p class="note" id="hint"></p>
+    <div class="row" id="stampSel"></div>
+    <div class="row"><button id="mN">■ ネガ</button><button id="mP">□ ポジ</button><button id="tPlace">☝ おく</button><button id="tRoll">🎨 ころがす</button></div>
+    <div class="row"><label>ハンの大きさ<input type="range" id="plSz" min="15" max="60" value="40"></label></div>
+    <div class="row" id="inkSel"></div>
+    <div class="row" id="paperSel"></div>
+    <div class="row"><button id="undo">ひとつもどす</button><button id="clrInk">まっさらに</button><button id="done" class="on">かんせい・ほぞん</button></div>
+  </section>
+
+  <section id="v-keep" class="hide">
+    <p class="note">ほぞんした作品（12まいまで）</p>
+    <div class="grid" id="works"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<div id="modal" class="hide"><div id="mbody"></div></div>
+<div id="lock" class="hide"><h2>パスコード</h2><input type="password" id="lkIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="lkBtn" class="on">ひらく</button><p id="lkMsg" class="note"></p></div>
+<div id="inst"><p id="instTx">ホーム画面に追加してアプリとして使う</p><button id="instOk">追加</button><button id="instNo" aria-label="閉じる">✕</button></div>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+'use strict';
+function $(i){return document.getElementById(i)}
+var mem={};
+var S={
+  get:function(k,d){try{var v=localStorage.getItem(k);if(v===null)return (k in mem)?mem[k]:d;return JSON.parse(v)}catch(e){return (k in mem)?mem[k]:d}},
+  set:function(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+};
+var tt;
+function toast(m){try{var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},2400)}catch(e){}}
+function el(tag,txt,cls){var e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
+function dl(url,name){try{var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a)}catch(e){toast('書き出せませんでした')}}
+
+/* ---------- 図形 ---------- */
+function rot(x,y,a){var c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c]}
+function polyPts(p,r){return p.t==='t'?[[0,-r],[r*.95,r*.8],[-r*.95,r*.8]]:[[-r*.85,-r*.85],[r*.85,-r*.85],[r*.85,r*.85],[-r*.85,r*.85]]}
+function addShape(ctx,p,k,ox,oy,cx,cy){
+  var X=ox+(p.x-cx)*k,Y=oy+(p.y-cy)*k,r=p.size*k,a=p.rot*Math.PI/180;
+  ctx.beginPath();
+  if(p.t==='c'){ctx.arc(X,Y,r,0,Math.PI*2);return}
+  polyPts(p,r).forEach(function(q,i){var z=rot(q[0],q[1],a);if(i)ctx.lineTo(X+z[0],Y+z[1]);else ctx.moveTo(X+z[0],Y+z[1])});
+  ctx.closePath();
+}
+function box(ps){
+  var a=1e9,b=1e9,c=-1e9,d=-1e9;
+  ps.forEach(function(p){
+    var r=p.size,t=p.rot*Math.PI/180,q=p.t==='c'?[[-r,-r],[r,r]]:polyPts(p,r);
+    q.forEach(function(v){var z=p.t==='c'?v:rot(v[0],v[1],t),x=p.x+z[0],y=p.y+z[1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y});
+  });
+  return {cx:(a+c)/2,cy:(b+d)/2,ext:Math.max(c-a,d-b,10)};
+}
+function thumb(cv,parts,mode){
+  if(!cv)return;
+  var w=cv.width,x=cv.getContext('2d');x.clearRect(0,0,w,w);
+  if(!parts||!parts.length)return;
+  var b=box(parts),k=w*.62/b.ext,c=w/2;
+  x.fillStyle='#2E4A7D';
+  if(mode==='p'){var s=w*.62*1.35;x.fillRect(c-s/2,c-s/2,s,s);x.globalCompositeOperation='destination-out'}
+  parts.forEach(function(p){addShape(x,p,k,c,c,b.cx,b.cy);x.fill()});
+  x.globalCompositeOperation='source-over';
+}
+
+/* ---------- モーダル ---------- */
+function openModal(node){var b=$('mbody');b.innerHTML='';b.appendChild(node);$('modal').classList.remove('hide')}
+function closeModal(){$('modal').classList.add('hide')}
+$('modal').addEventListener('click',function(e){if(e.target===$('modal'))closeModal()});
+
+/* ---------- 画面切替 ---------- */
+var navBtns=document.querySelectorAll('nav button');
+function showView(v){
+  ['make','print','keep'].forEach(function(n){var s=$('v-'+n);if(s)s.classList.toggle('hide',n!==v)});
+  for(var i=0;i<navBtns.length;i++)navBtns[i].classList.toggle('on',navBtns[i].getAttribute('data-v')===v);
+  if(v==='print')refreshPrint();
+  if(v==='keep')renderKeep();
+  window.scrollTo(0,0);
+}
+for(var ni=0;ni<navBtns.length;ni++){(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-v'))})})(navBtns[ni])}
+
+/* ---------- ハンづくり ---------- */
+var stamps=S.get('ngpg_stamps',[null,null,null]);
+if(!Array.isArray(stamps)||stamps.length!==3)stamps=[null,null,null];
+var M={slot:0,parts:[],sel:-1,drag:false,off:[0,0]};
+function copyParts(a){return a?JSON.parse(JSON.stringify(a)):[]}
+function loadSlot(i){M.slot=i;M.parts=copyParts(stamps[i]);M.sel=M.parts.length?M.parts.length-1:-1;syncSliders();buildSlots();drawMake()}
+function buildSlots(){
+  var box0=$('slots');box0.innerHTML='';
+  for(var i=0;i<3;i++){(function(i){
+    var b=el('button','','');var c=el('canvas','','thumb');c.width=44;c.height=44;c.style.border='none';c.style.background='transparent';
+    b.appendChild(c);b.appendChild(el('span','ハン'+(i+1)+(stamps[i]?'':'(空)')));
+    if(i===M.slot)b.classList.add('sel');
+    b.addEventListener('click',function(){loadSlot(i)});
+    box0.appendChild(b);thumb(c,stamps[i],'n');
+  })(i)}
+}
+function syncSliders(){var p=M.parts[M.sel];$('szR').value=p?p.size:50;$('rtR').value=p?p.rot:0;$('szR').disabled=!p;$('rtR').disabled=!p}
+function drawMake(){
+  var c=$('mk');if(!c)return;var x=c.getContext('2d');
+  x.clearRect(0,0,300,300);x.fillStyle='#fffdf8';x.fillRect(0,0,300,300);
+  x.fillStyle='#33343a';
+  M.parts.forEach(function(p){addShape(x,p,1,0,0,0,0);x.fill()});
+  var p=M.parts[M.sel];
+  if(p){addShape(x,p,1,0,0,0,0);x.lineWidth=3;x.setLineDash([6,4]);x.strokeStyle='#E69F00';x.stroke();x.setLineDash([])}
+  thumb($('pvN'),M.parts,'n');thumb($('pvP'),M.parts,'p');
+  var n=M.parts.length;$('cnt').textContent='パーツ '+n+' / 5（3〜5こでハンになるよ）';
+  $('addC').disabled=$('addT').disabled=$('addS').disabled=n>=5;
+  $('delP').disabled=M.sel<0;
+}
+function addPart(t){
+  if(M.parts.length>=5){toast('パーツは5こまでだよ');return}
+  M.parts.push({t:t,x:150+(Math.random()*60-30),y:150+(Math.random()*60-30),size:50,rot:0});
+  M.sel=M.parts.length-1;syncSliders();drawMake();
+}
+$('addC').addEventListener('click',function(){addPart('c')});
+$('addT').addEventListener('click',function(){addPart('t')});
+$('addS').addEventListener('click',function(){addPart('s')});
+$('szR').addEventListener('input',function(){var p=M.parts[M.sel];if(p){p.size=+this.value;drawMake()}});
+$('rtR').addEventListener('input',function(){var p=M.parts[M.sel];if(p){p.rot=+this.value;drawMake()}});
+$('delP').addEventListener('click',function(){if(M.sel<0)return;M.parts.splice(M.sel,1);M.sel=M.parts.length-1;syncSliders();drawMake()});
+$('clrP').addEventListener('click',function(){M.parts=[];M.sel=-1;syncSliders();drawMake();toast('ぜんぶ消したよ')});
+function mkPt(e){var r=$('mk').getBoundingClientRect();return [(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*300/r.height]}
+$('mk').addEventListener('pointerdown',function(e){
+  try{
+    var q=mkPt(e),hit=-1;
+    for(var i=M.parts.length-1;i>=0;i--){var p=M.parts[i];if(Math.hypot(q[0]-p.x,q[1]-p.y)<=p.size*.9){hit=i;break}}
+    M.sel=hit;
+    if(hit>=0){M.drag=true;M.off=[q[0]-M.parts[hit].x,q[1]-M.parts[hit].y];try{this.setPointerCapture(e.pointerId)}catch(er){}}
+    syncSliders();drawMake();
+  }catch(er){}
+});
+$('mk').addEventListener('pointermove',function(e){
+  if(!M.drag||M.sel<0)return;var q=mkPt(e),p=M.parts[M.sel];
+  p.x=Math.max(0,Math.min(300,q[0]-M.off[0]));p.y=Math.max(0,Math.min(300,q[1]-M.off[1]));drawMake();
+});
+function endDrag(){M.drag=false}
+$('mk').addEventListener('pointerup',endDrag);$('mk').addEventListener('pointercancel',endDrag);
+$('saveS').addEventListener('click',function(){
+  var n=M.parts.length;
+  if(n<3||n>5){toast('パーツを3〜5こにしてね（いま'+n+'こ）');return}
+  stamps[M.slot]=copyParts(M.parts);
+  if(S.set('ngpg_stamps',stamps))toast('ハン'+(M.slot+1)+'にほぞんしたよ');
+  else toast('ほぞんできませんでした。この端末の保存容量をたしかめてね');
+  buildSlots();
+});
+$('delS').addEventListener('click',function(){
+  if(!stamps[M.slot]){toast('このハンはまだ空だよ');return}
+  stamps[M.slot]=null;S.set('ngpg_stamps',stamps);M.parts=[];M.sel=-1;syncSliders();buildSlots();drawMake();toast('ハンを消したよ');
+});
+$('expS').addEventListener('click',function(){
+  try{
+    if(M.parts.length<1){toast('まずハンをつくってね');return}
+    var c=document.createElement('canvas');c.width=800;c.height=400;var x=c.getContext('2d');
+    x.fillStyle='#efe8d8';x.fillRect(0,0,800,400);
+    var a=document.createElement('canvas');a.width=a.height=400;thumb(a,M.parts,'n');x.drawImage(a,0,0);
+    thumb(a,M.parts,'p');x.drawImage(a,400,0);
+    dl(c.toDataURL('image/png'),'negapoji-han'+(M.slot+1)+'.png');
+    a.width=1;c.width=1;
+  }catch(e){toast('書き出せませんでした')}
+});
+
+/* ---------- 刷り ---------- */
+var PAPERS=[{n:'白',c:'#FAFAF7'},{n:'生成り',c:'#EFE6D2'},{n:'クラフト',c:'#C9A173'},{n:'水色',c:'#A9D3EA'},{n:'紺',c:'#1F2F55'}];
+var INKS=[{n:'赤',c:'#D7382D'},{n:'青',c:'#1F5FBF'},{n:'黄色',c:'#F2C200'},{n:'緑',c:'#1E9E6A'},{n:'白',c:'#FFFFFF'}];
+var P={paper:0,stamp:-1,mode:'n',size:.4,px:300,py:300,ink:0,tool:'place',used:{n:false,p:false}};
+function mk(){var c=document.createElement('canvas');c.width=c.height=600;return c}
+var ink=mk(),str=mk(),scr=mk(),msk=mk(),undo=[];
+var stroking=false,last=null,sLen=0,spin=0;
+
+function buildChoice(id,list,key){
+  var box0=$(id);box0.innerHTML='';
+  list.forEach(function(it,i){
+    var b=el('button','');var ch=el('span','','chip');ch.style.background=it.c;b.appendChild(ch);b.appendChild(document.createTextNode(it.n));
+    b.addEventListener('click',function(){P[key]=i;mark(box0,i);if(key==='paper')render()});
+    box0.appendChild(b);
+  });
+  mark(box0,P[key]);
+}
+function mark(box0,i){var bs=box0.children;for(var j=0;j<bs.length;j++)bs[j].classList.toggle('sel',j===i)}
+buildChoice('inkSel',INKS,'ink');buildChoice('paperSel',PAPERS,'paper');
+
+function refreshPrint(){
+  var box0=$('stampSel');box0.innerHTML='';var any=false;
+  for(var i=0;i<3;i++){(function(i){
+    var b=el('button','');var c=el('canvas','','thumb');c.width=44;c.height=44;c.style.border='none';c.style.background='transparent';
+    b.appendChild(c);b.appendChild(el('span','ハン'+(i+1)));
+    if(stamps[i])any=true;else b.disabled=true;
+    if(P.stamp===i)b.classList.add('sel');
+    b.addEventListener('click',function(){P.stamp=i;if(P.stamp>=0&&!stamps[P.stamp])P.stamp=-1;rebuildMask();refreshPrint();render()});
+    box0.appendChild(b);thumb(c,stamps[i],P.mode);
+  })(i)}
+  if(P.stamp>=0&&!stamps[P.stamp])P.stamp=-1;
+  $('mN').classList.toggle('sel',P.mode==='n');$('mP').classList.toggle('sel',P.mode==='p');
+  $('tPlace').classList.toggle('sel',P.tool==='place');$('tRoll').classList.toggle('sel',P.tool==='roll');
+  $('hint').textContent=!any?'先に「ハンづくり」でハンをつくってね':(P.stamp<0?'ハンをえらんでね':(P.tool==='place'?'ゆびで版をうごかして、「ころがす」をおしてね':'ゆびでなぞって、コロコロ刷ろう'));
+  updInd();rebuildMask();render();
+}
+function updInd(){$('iN').textContent='ネガ '+(P.used.n?'✓':'○');$('iP').textContent='ポジ '+(P.used.p?'✓':'○')}
+function rebuildMask(){
+  var x=msk.getContext('2d');x.clearRect(0,0,600,600);
+  var st=P.stamp>=0?stamps[P.stamp]:null;if(!st)return;
+  var b=box(st),k=P.size*600/b.ext;x.fillStyle='#000';
+  if(P.mode==='n'){st.forEach(function(p){addShape(x,p,k,P.px,P.py,b.cx,b.cy);x.fill()})}
+  else{
+    var s=b.ext*k*1.35;x.fillRect(P.px-s/2,P.py-s/2,s,s);x.globalCompositeOperation='destination-out';
+    st.forEach(function(p){addShape(x,p,k,P.px,P.py,b.cx,b.cy);x.fill()});x.globalCompositeOperation='source-over';
+  }
+}
+function composeStroke(){
+  var s=scr.getContext('2d');s.globalCompositeOperation='source-over';s.clearRect(0,0,600,600);
+  s.drawImage(str,0,0);s.globalCompositeOperation='destination-in';s.drawImage(msk,0,0);s.globalCompositeOperation='source-over';
+}
+function render(forExport,target){
+  var c=target||$('pp');if(!c)return;var x=c.getContext('2d');
+  x.globalAlpha=1;x.fillStyle=PAPERS[P.paper].c;x.fillRect(0,0,600,600);x.drawImage(ink,0,0);
+  if(stroking){composeStroke();x.globalAlpha=.72;x.drawImage(scr,0,0);x.globalAlpha=1}
+  if(forExport)return;
+  if(P.stamp>=0&&stamps[P.stamp]){
+    var s=scr.getContext('2d');s.globalCompositeOperation='source-over';s.clearRect(0,0,600,600);s.fillStyle='#8a8a90';s.fillRect(0,0,600,600);
+    s.globalCompositeOperation='destination-in';s.drawImage(msk,0,0);s.globalCompositeOperation='source-over';
+    x.globalAlpha=P.tool==='place'?.5:.25;x.drawImage(scr,0,0);x.globalAlpha=1;
+  }
+  if(stroking&&last){
+    x.save();x.translate(last[0],last[1]);
+    x.beginPath();x.arc(0,0,30,0,Math.PI*2);x.fillStyle=INKS[P.ink].c;x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.lineWidth=2;x.strokeStyle='#222';x.stroke();
+    for(var i=0;i<4;i++){var a=spin+i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*30,Math.sin(a)*30);x.lineTo(-Math.cos(a)*30,-Math.sin(a)*30);x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.4)';x.stroke()}
+    x.restore();
+  }
+}
+function ppPt(e){var r=$('pp').getBoundingClientRect();return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]}
+$('pp').addEventListener('pointerdown',function(e){
+  try{
+    if(P.stamp<0||!stamps[P.stamp]){toast('ハンをえらんでね');return}
+    var q=ppPt(e);try{this.setPointerCapture(e.pointerId)}catch(er){}
+    if(P.tool==='place'){P.px=q[0];P.py=q[1];rebuildMask();render();P.dragging=true;return}
+    stroking=true;last=q;sLen=0;var s=str.getContext('2d');s.clearRect(0,0,600,600);
+    s.fillStyle=INKS[P.ink].c;s.beginPath();s.arc(q[0],q[1],24,0,Math.PI*2);s.fill();render();
+  }catch(er){}
+});
+$('pp').addEventListener('pointermove',function(e){
+  try{
+    var q=ppPt(e);
+    if(P.tool==='place'&&P.dragging){P.px=q[0];P.py=q[1];rebuildMask();render();return}
+    if(!stroking)return;
+    var d=Math.hypot(q[0]-last[0],q[1]-last[1]);sLen+=d;spin+=d/12;
+    var s=str.getContext('2d');s.lineCap='round';s.lineJoin='round';s.strokeStyle=INKS[P.ink].c;s.lineWidth=46+Math.min(34,d*.5);
+    s.beginPath();s.moveTo(last[0],last[1]);s.lineTo(q[0],q[1]);s.stroke();last=q;render();
+  }catch(er){}
+});
+function endRoll(){
+  try{
+    P.dragging=false;
+    if(!stroking)return;
+    pushUndo();composeStroke();var x=ink.getContext('2d');x.globalAlpha=.72;x.drawImage(scr,0,0);x.globalAlpha=1;
+    if(sLen>25){P.used[P.mode]=true;updInd()}
+    stroking=false;last=null;str.getContext('2d').clearRect(0,0,600,600);render();
+  }catch(er){stroking=false}
+}
+$('pp').addEventListener('pointerup',endRoll);$('pp').addEventListener('pointercancel',endRoll);
+function pushUndo(){
+  var c=mk();c.getContext('2d').drawImage(ink,0,0);undo.push({c:c,u:{n:P.used.n,p:P.used.p}});
+  if(undo.length>6){var o=undo.shift();o.c.width=1}
+}
+$('undo').addEventListener('click',function(){
+  var o=undo.pop();if(!o){toast('もどせるものがないよ');return}
+  var x=ink.getContext('2d');x.clearRect(0,0,600,600);x.drawImage(o.c,0,0);o.c.width=1;P.used=o.u;updInd();render();
+});
+$('clrInk').addEventListener('click',function(){
+  pushUndo();ink.getContext('2d').clearRect(0,0,600,600);P.used={n:false,p:false};updInd();render();toast('まっさらにしたよ（「もどす」で戻せるよ）');
+});
+$('mN').addEventListener('click',function(){P.mode='n';refreshPrint()});
+$('mP').addEventListener('click',function(){P.mode='p';refreshPrint()});
+$('tPlace').addEventListener('click',function(){P.tool='place';refreshPrint()});
+$('tRoll').addEventListener('click',function(){P.tool='roll';refreshPrint()});
+$('plSz').addEventListener('input',function(){P.size=(+this.value)/100;rebuildMask();render()});
+
+function saveWork(){
+  try{
+    var works=S.get('ngpg_works',[]);if(!Array.isArray(works))works=[];
+    if(works.length>=12){toast('みかえしがいっぱい（12まい）。ひとつ消してね');return}
+    var big=mk();render(true,big);var sm=document.createElement('canvas');sm.width=sm.height=480;sm.getContext('2d').drawImage(big,0,0,480,480);
+    var url=sm.toDataURL('image/jpeg',.85);big.width=1;sm.width=1;
+    works.unshift({id:Date.now(),img:url});
+    if(S.set('ngpg_works',works)){toast('作品をほぞんしたよ。「みかえし」で見られるよ')}
+    else{works.shift();toast('ほぞんできませんでした。古い作品を消してみてね')}
+    render();
+  }catch(e){toast('ほぞんできませんでした')}
+}
+$('done').addEventListener('click',function(){
+  var u=P.used;
+  if(!u.n&&!u.p){toast('まだ刷っていないよ。ハンをえらんで、ころがしてみてね');return}
+  if(u.n&&u.p){saveWork();return}
+  var w=el('div');w.appendChild(el('h2','ひとことだけ'));
+  w.appendChild(el('p','ネガとポジ、両方使ってみると面白さが広がるよ'));
+  var r=el('div','','row');
+  var b1=el('button','もう片方を刷りに行く','on');b1.addEventListener('click',function(){closeModal();P.mode=u.n?'p':'n';P.tool='place';refreshPrint()});
+  var b2=el('button','このまま保存する');b2.addEventListener('click',function(){closeModal();saveWork()});
+  r.appendChild(b1);r.appendChild(b2);w.appendChild(r);openModal(w);
+});
+
+/* ---------- みかえし ---------- */
+function renderKeep(){
+  var g=$('works');g.innerHTML='';var works=S.get('ngpg_works',[]);
+  if(!Array.isArray(works)||!works.length){g.appendChild(el('p','まだ作品がないよ。刷ってほぞんしてみよう','note'));return}
+  works.forEach(function(w){
+    var b=el('button','');var im=document.createElement('img');im.src=w.img;im.alt='作品';b.appendChild(im);
+    b.addEventListener('click',function(){showWork(w)});g.appendChild(b);
+  });
+}
+function showWork(w){
+  var d=el('div');var im=document.createElement('img');im.src=w.img;im.alt='作品';d.appendChild(im);
+  d.appendChild(el('p','うまく書き出せないときは、画像を長押ししてね','note'));
+  var r=el('div','','row');
+  var a=el('button','画像で書き出す','on');a.addEventListener('click',function(){dl(w.img,'negapoji-'+w.id+'.jpg')});
+  var x=el('button','消す');x.addEventListener('click',function(){
+    var ws=S.get('ngpg_works',[]).filter(function(v){return v.id!==w.id});S.set('ngpg_works',ws);closeModal();renderKeep();toast('消したよ');
+  });
+  var c=el('button','とじる');c.addEventListener('click',closeModal);
+  r.appendChild(a);r.appendChild(x);r.appendChild(c);d.appendChild(r);openModal(d);
+}
+
+/* ---------- ヘルプ ---------- */
+$('bHelp').addEventListener('click',function(){
+  var d=el('div');d.appendChild(el('h2','使い方'));
+  var ol=el('ol');
+  ['「ハンづくり」で丸・三角・四角を3〜5こ重ねて、ハンをほぞん（3つまで）','「刷り」でハンとネガ/ポジをえらぶ','「おく」でゆびで版をうごかす','「ころがす」でゆびでなぞって刷る（5色・紙の色もえらべるよ）','ネガとポジ、両方使うと楽しいよ','「かんせい・ほぞん」→「みかえし」で見たり書き出したりできるよ'].forEach(function(t){ol.appendChild(el('li',t))});
+  d.appendChild(ol);d.appendChild(el('p','ネガ＝ハンの形に色がつく／ポジ＝ハンのまわりに色がつく（形は抜ける）'));
+  var b=el('button','とじる','on');b.addEventListener('click',closeModal);d.appendChild(b);openModal(d);
+});
+
+/* ---------- 設定・パスコード ---------- */
+function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)}
+$('bSet').addEventListener('click',function(){
+  var on=!!S.get('ngpg_pass',''),d=el('div');d.appendChild(el('h2','設定：パスコードロック'));
+  d.appendChild(el('p','いまは '+(on?'オン':'オフ（初期設定）')));
+  var inp=document.createElement('input');inp.type='password';inp.inputMode='numeric';inp.maxLength=4;inp.placeholder='4けた';inp.autocomplete='off';
+  var r1=el('div','','row');r1.appendChild(inp);d.appendChild(r1);
+  var r=el('div','','row');
+  var b1=el(on?'button':'button',on?'この数字に変更':'オンにする','on');
+  b1.addEventListener('click',function(){
+    if(!/^\d{4}$/.test(inp.value)){toast('4けたの数字をいれてね');return}
+    S.set('ngpg_pass',hs(inp.value));closeModal();toast(on?'パスコードを変えたよ':'パスコードをオンにしたよ');
+  });
+  r.appendChild(b1);
+  if(on){var b2=el('button','解除する');b2.addEventListener('click',function(){S.set('ngpg_pass','');closeModal();toast('パスコードを解除したよ')});r.appendChild(b2)}
+  var b3=el('button','とじる');b3.addEventListener('click',closeModal);r.appendChild(b3);d.appendChild(r);
+  d.appendChild(el('p','忘れるとアプリがひらけなくなります。おぼえやすい数字にしてね','note'));openModal(d);
+});
+function tryUnlock(){
+  var v=$('lkIn').value;
+  if(hs(v)===S.get('ngpg_pass','')){$('lock').classList.add('hide');$('lkIn').value='';$('lkMsg').textContent=''}
+  else{$('lkMsg').textContent='数字がちがうみたい';$('lkIn').value=''}
+}
+$('lkBtn').addEventListener('click',tryUnlock);
+$('lkIn').addEventListener('keydown',function(e){if(e.key==='Enter')tryUnlock()});
+if(S.get('ngpg_pass',''))$('lock').classList.remove('hide');
+
+/* ---------- ホーム画面に追加案内 ---------- */
+(function(){
+  try{
+    var bar=$('inst');
+    function show(){if(S.get('ngpg_inst',false))return;setTimeout(function(){bar.classList.add('show')},1200)}
+    function hide(){bar.classList.remove('show');S.set('ngpg_inst',true)}
+    window.__showInstall=function(){$('instOk').classList.remove('hide');show()};
+    $('instNo').addEventListener('click',hide);
+    $('instOk').addEventListener('click',function(){
+      try{if(window.__dp){window.__dp.prompt();window.__dp=null}}catch(e){}hide();
+    });
+    var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+    if(window.__dp){window.__showInstall()}
+    else if(ios&&!standalone){$('instTx').textContent='共有ボタンから「ホーム画面に追加」でアプリとして使えるよ';$('instOk').classList.add('hide');show()}
+  }catch(e){}
+})();
+
+/* ---------- 起動 ---------- */
+try{loadSlot(0);syncSliders()}catch(e){}
+try{rebuildMask();render()}catch(e){}
+try{
+  if('serviceWorker' in navigator){window.addEventListener('load',function(){try{navigator.serviceWorker.register('./sw.js').catch(function(){})}catch(e){}})}
+}catch(e){}
+});
+</script>
+<footer style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 3rem; padding: 1rem 0.5rem; line-height: 1.5;">
+  <p style="margin-bottom: 0.5rem;">【ご利用について】</p>
+  <p style="margin-bottom: 0.5rem;">本アプリの利用に伴うトラブルやデータ損失等について、開発者は一切の責任を負いかねます。</p>
+  <p style="margin-bottom: 0.5rem;">ご意見・不具合のご報告は X（<a href="https://x.com/lblt_labo" target="_blank" rel="noopener" style="color: #666; text-decoration: underline;">@lblt_labo</a>）までお願いいたします。</p>
+  <p style="margin-top: 0.5rem;"><a href="https://ofuse.me/lbltlabo/letter" target="_blank" rel="noopener noreferrer" style="color: #666; text-decoration: underline;">☕️ 開発者を応援する / メッセージを送る</a></p>
+</footer>
+</body>
+</html>
